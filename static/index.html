@@ -21,6 +21,8 @@
   input, button, select { background: #232a35; border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 16px; }
   input#roundInput { flex: 1; min-width: 0; }
   input#cutoffInput { width: 60px; }
+  .code-link { margin-left: auto; padding: 6px 11px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; white-space: nowrap; }
+  .code-link:hover { background: #2d3644; }
   button { cursor: pointer; }
   button:hover { background: #2d3644; }
   .meta { padding: 8px 14px; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
@@ -81,6 +83,7 @@
 <header>
   <h1>Round Predictor</h1>
   <button id="sampleBtn" hidden>Back to the replay</button>
+  <a class="code-link" href="https://github.com/isabelbenvenuti/round_predictor" target="_blank" rel="noreferrer">View the code</a>
 </header>
 <section class="intro" id="intro">
   <h2>World Climbing Series: who’s through, and who’s out?</h2>
