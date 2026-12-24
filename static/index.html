@@ -90,7 +90,7 @@
   <button id="playBtn">Play</button>
   <input type="range" id="scrub" min="0" value="0" aria-label="Moment in the round">
   <output id="scrubTime"></output>
-  <small>Replay of a real, finished round. Press Play or drag the slider to watch it unfold.</small>
+  <small>Replay of a real, finished round. Press Play to watch it from the start, or drag the slider.</small>
 </div>
 <details class="follow" id="follow">
   <summary>Follow another competition</summary>
@@ -120,7 +120,8 @@ import { loadRound, describeRound, ascentPoints } from './app.js';
 import { replayTimes, snapshotAt } from './replay.js';
 
 const REFRESH_MS = 15000;
-const PLAY_MS = 500;   // pause between results in the replay
+const PLAY_MS = 500;         // pause between results in the replay
+const PLAY_EARLY_MS = 125;   // the same, while it is too early to call anyone
 
 const $ = id => document.getElementById(id);
 
@@ -304,6 +305,7 @@ setInterval(() => {
 let sample = null;      // { data, times }
 let sampleCutoff = null;
 let timer = null;
+let atOpening = true;    // still on the opening moment, so Play starts from the beginning
 
 function drawReplay() {
   const t = sample.times[$('scrub').value];
@@ -312,8 +314,14 @@ function drawReplay() {
   $('live').textContent = '';
 }
 
+// The first moment at which any athlete is guaranteed or out.
+function firstCall() {
+  return sample.times.findIndex(t => describeRound(snapshotAt(sample.data, t), sampleCutoff)
+    .athletes.some(a => a.status !== 'in_contention'));
+}
+
 function stopReplay() {
-  clearInterval(timer);
+  clearTimeout(timer);
   timer = null;
   $('playBtn').textContent = 'Play';
 }
@@ -346,16 +354,26 @@ async function showSample() {
   drawReplay();
 }
 
-$('scrub').addEventListener('input', () => { stopReplay(); drawReplay(); });
+$('scrub').addEventListener('input', () => { atOpening = false; stopReplay(); drawReplay(); });
 $('playBtn').onclick = () => {
   if (timer) return stopReplay();
-  if (+$('scrub').value >= +$('scrub').max) $('scrub').value = 0;
+  if (atOpening || +$('scrub').value >= +$('scrub').max) {
+    $('scrub').value = 0;
+    drawReplay();
+  }
+  atOpening = false;
   $('playBtn').textContent = 'Pause';
-  timer = setInterval(() => {
+  const slowFrom = firstCall() - 2;
+  const step = () => {
     $('scrub').value = +$('scrub').value + 1;
     drawReplay();
     if (+$('scrub').value >= +$('scrub').max) stopReplay();
-  }, PLAY_MS);
+    else next();
+  };
+  const next = () => {
+    timer = setTimeout(step, +$('scrub').value < slowFrom ? PLAY_EARLY_MS : PLAY_MS);
+  };
+  next();
 };
 
 $('sampleBtn').onclick = () => { sampleCutoff = null; showSample(); };
