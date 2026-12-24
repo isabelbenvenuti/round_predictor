@@ -2,8 +2,9 @@
 
 **World Climbing Series: who's through, and who's out?** In a climbing competition,
 only the top scorers reach the next round. The live results show scores so far,
-but not what they mean. Round Predictor works out which athletes can no longer be
-caught, which can no longer catch up, and which are still undecided.
+but not what they mean. Round Predictor works out which athletes can no longer
+advance, which are sure to get through to the next round, and which are still
+undecided.
 
 **[Open it](https://round-predictor.isabelbenvenuti.workers.dev)**. It starts on a
 replay of a real round, so there is something to see when no competition is on.
@@ -17,20 +18,30 @@ points, reaching a marked hold partway scores 10, and each extra try costs 0.1.
 
 For every athlete the app works out a **worst case** (the points they already
 have) and a **best case** (finishing every remaining climb on the next try).
-Then, if 8 athletes advance:
+Comparing those shows where each athlete stands:
 
-- **Guaranteed**: fewer than 8 others could still match or pass their worst case.
-- **Can't advance**: at least 8 others are certain to finish above their best case.
-- **Undecided**: anything else.
+- **Guaranteed**: even in their worst case, too few others can catch them to take their
+  place in the next round.
+- **Can't advance**: even in their best case, enough others are certain to finish
+  ahead that no place is left.
+- **Undecided**: it still depends on climbs that haven't happened yet.
 
 It gives three answers rather than a percentage, because it only says what the
 scores can prove. When in doubt, it waits: a late answer is a small annoyance, but
 a wrong one ends trust in the tool.
 
-- **Ties** at the cutoff stay undecided until the round ends. Officials break them
-  by number of tries, which the live data doesn't fully show.
-- **Two-group rounds**: big qualifications split athletes into two groups on
-  different climbs. Each group is worked out separately, with half the places.
+The number of athletes who advance depends on the round, and the app adjusts to the
+one being shown:
+
+- **Qualifying**: 24 athletes advance. Athletes are usually split into two groups on
+  different climbs. Each group is worked out separately, and the top 12 from each
+  go through.
+- **Semi-final**: the top 8 advance to the final.
+
+Two more things to know:
+
+- **Ties** at the cutoff stay undecided until the round ends and the official ranking
+  settles them.
 - **Senior bouldering only**: lead and speed rounds are scored differently, and
   youth rounds name minors. Both get a clear message instead of a result.
 
@@ -41,13 +52,7 @@ call with who actually advanced.
 
 Run on 48 senior rounds from 12 competitions in 2026, it matched the final result
 every time, and none of about 174,000 "guaranteed" and "can't advance" calls along
-the way was wrong. (Each athlete is counted at each moment.) Testing that widely
-also exposed two bugs that a single test round had missed: two-group rounds were
-misread, and an outdated tiebreak rule was used.
-
-In two of those rounds, the official list of who advanced had the wrong ID for one
-athlete. The semi-final results show that athlete did advance, so the ID was
-corrected in the test data.
+the way was wrong. (Each athlete is counted at each moment.)
 
 These checks all use finished rounds. The archive keeps only the last update for
 each climb, so a replay is close to a live round but not identical.

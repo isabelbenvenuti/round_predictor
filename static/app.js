@@ -69,8 +69,8 @@ export function athleteBounds(ascentsByRoute, routeIds, scoring, roundFinished) 
   return [round6(current), round6(best), completed];
 }
 
-// A tie is never decided here. Officials break ties by number of tries, which the
-// live data doesn't fully show, so tied athletes stay undecided until the round ends.
+// A tie is never decided here: tied athletes stay undecided until the round ends and
+// the official ranking settles it.
 const couldFinishAhead = (y, x) => y.best >= x.worst;
 const surelyFinishesAhead = (y, x) => y.worst > x.best;
 
