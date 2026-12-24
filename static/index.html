@@ -45,7 +45,6 @@
   .active-dot { color: #ffffff; font-size: 10px; vertical-align: middle; }
   .start-order { color: var(--muted); font-size: 12px; }
   #error { color: var(--red); padding: 12px 14px; }
-  .rule { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--text); font-size: 15px; }
   .help { background: none; border: 0; padding: 4px 0; font-size: 13px; color: var(--blue); text-decoration: underline dotted; text-underline-offset: 3px; }
   .help:hover { background: none; }
   #tip { position: fixed; z-index: 10; max-width: min(350px, calc(100vw - 16px)); padding: 8px 11px; background: #2d3644; border: 1px solid #46536a; border-radius: 7px; font-size: 13px; line-height: 1.45; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
@@ -90,11 +89,11 @@
   <button id="playBtn">Play</button>
   <input type="range" id="scrub" min="0" value="0" aria-label="Moment in the round">
   <output id="scrubTime"></output>
-  <small>Replay of a real, finished round. Press Play to watch it from the start, or drag the slider.</small>
+  <small>Replay of a real round</small>
 </div>
 <details class="follow" id="follow">
   <summary>Follow another competition</summary>
-  <p>Paste the link to a senior bouldering round from <a href="https://ifsc.results.info" target="_blank" rel="noreferrer">ifsc.results.info</a>, the official results site. If the round is still running, this page updates every 15 seconds.</p>
+  <p>Paste a senior bouldering round link from <a href="https://ifsc.results.info" target="_blank" rel="noreferrer">ifsc.results.info</a>. Live rounds update every 15 seconds.</p>
   <div class="follow-form">
     <input id="roundInput" aria-label="Link to a round" placeholder="https://ifsc.results.info/event/1482/cr/10679">
     <button id="loadBtn">Load</button>
@@ -103,7 +102,7 @@
 </details>
 <div class="meta" id="meta" hidden>
   <span id="title"></span>
-  <span class="rule"><span id="rule"></span> <button id="helpBtn" class="help" data-help aria-describedby="tip">How scoring works</button></span>
+  <button id="helpBtn" class="help" data-help aria-describedby="tip">How it works</button>
   <span class="legend">
     <span><span class="dot" style="background:var(--green)"></span><span id="nGuaranteed"></span> guaranteed to advance</span>
     <span><span class="dot" style="background:var(--yellow)"></span><span id="nUndecided"></span> undecided</span>
@@ -166,7 +165,8 @@ function advanceRule(d) {
 function scoringHelp(d) {
   const { top, zone, deduction } = d.scoring;
   const groups = d.groups.length > 1 ? ' Each group has its own climbs.' : '';
-  return `<p>The numbered columns are the climbs.${groups}</p>
+  return `<p><b>${advanceRule(d)}</b></p>
+    <p>The numbered columns are the climbs.${groups}</p>
     <dl>
       <dt class="top-mark">T2</dt><dd>finished in 2 tries: ${fmt(top - deduction)} points</dd>
       <dt class="zone-mark">z1</dt><dd>reached the halfway hold in 1 try: ${zone} points</dd>
@@ -181,7 +181,6 @@ function render(d) {
   $('meta').hidden = false;
   $('tbl').hidden = false;
   hideTip();
-  $('rule').textContent = advanceRule(d);
   helpHtml = scoringHelp(d);
   if (document.activeElement !== $('cutoffInput')) $('cutoffInput').value = d.cutoff;
   $('title').innerHTML = `<b>${d.event}</b> — ${d.category} ${d.round}`;
