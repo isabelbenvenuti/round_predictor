@@ -27,7 +27,7 @@
   .meta b { color: var(--text); }
   .legend > span { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-  .wrap { overflow-x: auto; padding: 0 8px 40px; -webkit-overflow-scrolling: touch; }
+  .wrap { overflow-x: auto; padding: 0 8px 20px; -webkit-overflow-scrolling: touch; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
   th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; position: sticky; top: 0; background: var(--bg); }
@@ -68,6 +68,7 @@
   .replay input[type=range] { flex: 1; min-width: 180px; padding: 0; accent-color: var(--blue); }
   .replay output { font-variant-numeric: tabular-nums; min-width: 92px; }
   .replay small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+  footer { padding: 0 14px calc(24px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 12px; }
   [hidden] { display: none !important; }
   @media (max-width: 600px) {
     .intro h2 { font-size: 21px; }
@@ -113,6 +114,7 @@
 <div id="error" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <div class="wrap"><table id="tbl" hidden><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+<footer>Unofficial. Not affiliated with World Climbing.</footer>
 
 <script type="module">
 import { loadRound, describeRound, ascentPoints } from './app.js';
