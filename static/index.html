@@ -25,8 +25,7 @@
   button:hover { background: #2d3644; }
   .meta { padding: 8px 14px; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
   .meta b { color: var(--text); }
-  .legend span { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; }
-  .legend .dot { margin-right: 0; }
+  .legend > span { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .wrap { overflow-x: auto; padding: 0 8px 40px; -webkit-overflow-scrolling: touch; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -46,18 +45,22 @@
   .active-dot { color: #ffffff; font-size: 10px; vertical-align: middle; }
   .start-order { color: var(--muted); font-size: 12px; }
   #error { color: var(--red); padding: 12px 14px; }
-  .rule { flex-basis: 100%; color: var(--text); font-size: 15px; }
-  .key { margin: 2px 14px 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
-  .key div { display: flex; gap: 6px; }
-  .key dt { font-weight: 700; }
-  .key dd { margin: 0; }
-  .key p { flex-basis: 100%; margin: 0; }
+  .rule { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--text); font-size: 15px; }
+  .help { background: none; border: 0; padding: 4px 0; font-size: 13px; color: var(--blue); text-decoration: underline dotted; text-underline-offset: 3px; }
+  .help:hover { background: none; }
+  #tip { position: fixed; z-index: 10; max-width: min(350px, calc(100vw - 16px)); padding: 8px 11px; background: #2d3644; border: 1px solid #46536a; border-radius: 7px; font-size: 13px; line-height: 1.45; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+  #tip p { margin: 0 0 6px; }
+  #tip dl { margin: 0 0 6px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+  #tip dt { font-weight: 700; }
+  #tip dd { margin: 0; }
+  #tip p:last-child { margin-bottom: 0; }
+  td[data-tip] { cursor: help; }
+  td[data-tip]:hover { background: #1f2631; }
   .follow { margin: 10px 14px 6px; font-size: 14px; color: #c3cad6; }
   .follow summary { cursor: pointer; padding: 6px 0; color: var(--text); }
   .follow p { margin: 4px 0 10px; max-width: 62ch; line-height: 1.5; }
   .follow a { color: var(--blue); }
   .follow-form { display: flex; gap: 8px; margin-bottom: 10px; max-width: 620px; }
-  .counts { margin-left: auto; }
   label.opt { color: var(--muted); font-size: 13px; }
   .intro { padding: 22px 14px 6px; max-width: 760px; }
   .intro h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; text-wrap: balance; }
@@ -91,7 +94,7 @@
 </div>
 <details class="follow" id="follow">
   <summary>Follow another competition</summary>
-  <p>Paste the link to a bouldering round from <a href="https://ifsc.results.info" target="_blank" rel="noreferrer">ifsc.results.info</a>, the official results site. If the round is still running, this page updates every 15 seconds.</p>
+  <p>Paste the link to a senior bouldering round from <a href="https://ifsc.results.info" target="_blank" rel="noreferrer">ifsc.results.info</a>, the official results site. If the round is still running, this page updates every 15 seconds.</p>
   <div class="follow-form">
     <input id="roundInput" aria-label="Link to a round" placeholder="https://ifsc.results.info/event/1482/cr/10679">
     <button id="loadBtn">Load</button>
@@ -100,30 +103,24 @@
 </details>
 <div class="meta" id="meta" hidden>
   <span id="title"></span>
-  <span class="rule" id="rule"></span>
+  <span class="rule"><span id="rule"></span> <button id="helpBtn" class="help" data-help aria-describedby="tip">How scoring works</button></span>
   <span class="legend">
-    <span><span class="dot" style="background:var(--green)"></span>guaranteed to advance</span>
-    <span><span class="dot" style="background:var(--yellow)"></span>still undecided</span>
-    <span><span class="dot" style="background:var(--blue)"></span>can’t advance</span>
+    <span><span class="dot" style="background:var(--green)"></span><span id="nGuaranteed"></span> guaranteed to advance</span>
+    <span><span class="dot" style="background:var(--yellow)"></span><span id="nUndecided"></span> undecided</span>
+    <span><span class="dot" style="background:var(--blue)"></span><span id="nOut"></span> can’t advance</span>
   </span>
   <span id="live"></span>
-  <span class="counts" id="counts"></span>
 </div>
 <div id="error" hidden></div>
-<dl class="key" id="key" hidden>
-  <div><dt class="top-mark">T2</dt><dd>finished the climb, in 2 tries</dd></div>
-  <div><dt class="zone-mark">z1</dt><dd>only reached the halfway hold, in 1 try</dd></div>
-  <div><dt>0</dt><dd>reached neither</dd></div>
-  <div><dt>·</dt><dd>no result yet</dd></div>
-  <p id="scoringNote"></p>
-</dl>
+<div id="tip" role="tooltip" hidden></div>
 <div class="wrap"><table id="tbl" hidden><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
 
 <script type="module">
-import { loadRound, describeRound } from './app.js';
+import { loadRound, describeRound, ascentPoints } from './app.js';
 import { replayTimes, snapshotAt } from './replay.js';
 
 const REFRESH_MS = 15000;
+const PLAY_MS = 500;   // pause between results in the replay
 
 const $ = id => document.getElementById(id);
 
@@ -135,12 +132,23 @@ const fetchJson = async path => {
 
 function fmt(n) { return (Math.round(n * 10) / 10).toFixed(1); }
 
-function boulderCell(a) {
-  if (!a) return '<td class="boulder none-mark">·</td>';
-  if (a.top) return `<td class="boulder"><span class="top-mark">T${a.top_tries}</span></td>`;
-  if (a.zone) return `<td class="boulder"><span class="zone-mark">z${a.zone_tries}</span>${a.status === 'locked' ? '' : '…'}</td>`;
-  if (a.status === 'locked') return '<td class="boulder none-mark">0</td>';
-  return '<td class="boulder none-mark">…</td>';
+const tries = n => `${n} ${n === 1 ? 'try' : 'tries'}`;
+
+function boulderCell(a, route, scoring) {
+  const points = `${fmt(ascentPoints(a, scoring))} points`;
+  let cls = 'none-mark', mark = '·', tip = 'no result yet';
+  if (a?.top) {
+    [cls, mark, tip] = ['top-mark', `T${a.top_tries}`, `finished in ${tries(a.top_tries)}, ${points}`];
+  } else if (a?.zone) {
+    const done = a.status === 'locked';
+    [cls, mark] = ['zone-mark', `z${a.zone_tries}${done ? '' : '…'}`];
+    tip = `reached the halfway hold in ${tries(a.zone_tries)}, ${points}${done ? '' : ' so far'}`;
+  } else if (a?.status === 'locked') {
+    [mark, tip] = ['0', 'didn’t reach the halfway hold, 0 points'];
+  } else if (a) {
+    mark = '…';
+  }
+  return `<td class="boulder" data-tip="Climb ${route}: ${tip}"><span class="${cls}">${mark}</span></td>`;
 }
 
 // What finishing inside the cutoff earns, in plain words.
@@ -154,34 +162,43 @@ function advanceRule(d) {
     : `${d.athletes.length} climbers. The top ${d.cutoff} ${prize}.`;
 }
 
-function scoringNote(d) {
+function scoringHelp(d) {
   const { top, zone, deduction } = d.scoring;
-  const { routes } = d.groups[0];
-  const cols = routes.length > 1 ? `Columns ${routes[0]} to ${routes[routes.length - 1]} are the ${routes.length} climbs${d.groups.length > 1 ? ', different for each group' : ''}. ` : '';
-  return `${cols}Finishing a climb scores ${top} points and the halfway hold scores ${zone}, minus ${deduction} for each extra try. The dashed line marks the top ${d.places_per_group}.`;
+  const groups = d.groups.length > 1 ? ' Each group has its own climbs.' : '';
+  return `<p>The numbered columns are the climbs.${groups}</p>
+    <dl>
+      <dt class="top-mark">T2</dt><dd>finished in 2 tries: ${fmt(top - deduction)} points</dd>
+      <dt class="zone-mark">z1</dt><dd>reached the halfway hold in 1 try: ${zone} points</dd>
+      <dt>0</dt><dd>reached neither</dd>
+      <dt>·</dt><dd>no result yet</dd>
+    </dl>
+    <p>Finishing on the first try scores ${top}. Each extra try costs ${deduction}. The dashed line marks the top ${d.places_per_group}.</p>`;
 }
 
 function render(d) {
   $('error').hidden = true;
   $('meta').hidden = false;
   $('tbl').hidden = false;
-  $('key').hidden = false;
+  hideTip();
   $('rule').textContent = advanceRule(d);
-  $('scoringNote').textContent = scoringNote(d);
+  helpHtml = scoringHelp(d);
   if (document.activeElement !== $('cutoffInput')) $('cutoffInput').value = d.cutoff;
   $('title').innerHTML = `<b>${d.event}</b> — ${d.category} ${d.round}`;
   const counts = { guaranteed: 0, in_contention: 0, out: 0 };
   d.athletes.forEach(a => counts[a.status]++);
-  $('counts').textContent = `${counts.guaranteed} guaranteed · ${counts.in_contention} undecided · ${counts.out} can’t advance`;
+  $('nGuaranteed').textContent = counts.guaranteed;
+  $('nUndecided').textContent = counts.in_contention;
+  $('nOut').textContent = counts.out;
 
   $('thead').innerHTML = '<tr><th>#</th><th>Athlete</th><th></th>' +
     d.groups[0].routes.map(r => `<th class="boulder">${r}</th>`).join('') +
     '<th class="num">Score</th><th>Done</th></tr>';
 
-  $('tbody').innerHTML = d.groups.map(g => groupRows(g, d.places_per_group)).join('');
+  $('tbody').innerHTML = d.groups.map(g => groupRows(g, d)).join('');
 }
 
-function groupRows(group, places) {
+function groupRows(group, d) {
+  const places = d.places_per_group;
   const heading = group.name
     ? `<tr class="group"><th colspan="${group.routes.length + 5}">${group.name}</th></tr>` : '';
   // The line goes under the last athlete inside the cutoff, once enough are ranked.
@@ -193,12 +210,43 @@ function groupRows(group, places) {
       <td class="num">${a.rank ?? (a.start_order != null ? `<span class="start-order" title="running order">s${a.start_order}</span>` : '–')}</td>
       <td class="name-cell">${a.name}${a.active ? ' <span class="active-dot">●</span>' : ''}</td>
       <td>${a.country ?? ''}</td>
-      ${a.ascents.map(boulderCell).join('')}
+      ${a.ascents.map((asc, r) => boulderCell(asc, group.routes[r], d.scoring)).join('')}
       <td class="num">${fmt(a.worst)}</td>
       <td>${a.completed}/${a.total_boulders}</td>
     </tr>`;
   }).join('');
 }
+
+// ── Tooltips: hover with a mouse, tap on a phone, or Tab to the help button ──
+let helpHtml = '';
+
+function showTip(el) {
+  const tip = $('tip');
+  if (el.dataset.tip) tip.textContent = el.dataset.tip;
+  else tip.innerHTML = helpHtml;
+  tip.hidden = false;
+  const at = el.getBoundingClientRect(), box = tip.getBoundingClientRect();
+  const left = at.left + at.width / 2 - box.width / 2;
+  tip.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - box.width - 8)) + 'px';
+  const above = at.top - box.height - 6;
+  tip.style.top = (above >= 8 ? above : at.bottom + 6) + 'px';
+}
+function hideTip() { $('tip').hidden = true; }
+
+const tipTarget = e => e.target.closest?.('[data-tip], [data-help]');
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const el = tipTarget(e);
+  if (el) showTip(el); else hideTip();
+});
+document.addEventListener('click', e => {
+  const el = tipTarget(e);
+  if (el) showTip(el); else hideTip();
+});
+$('helpBtn').addEventListener('focus', e => showTip(e.target));
+$('helpBtn').addEventListener('blur', hideTip);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+document.addEventListener('scroll', hideTip, true);
 
 function parseCrId(raw) {
   const m = raw.match(/\/cr\/(\d+)/) || raw.match(/(\d+)/);
@@ -223,11 +271,11 @@ async function refresh() {
   } catch (e) {
     if (mine !== requestNo) return false;
     $('error').hidden = false;
-    let msg = 'Error: ' + e.message;
+    let msg = e.message;
     if (location.protocol === 'file:') {
       msg += ' (this page was opened as a file; run python3 server.py and open http://localhost:8823 instead)';
     } else if (target.status) {
-      msg += '. Showing the last update; retrying every 15 seconds.';
+      msg = msg.replace(/\.$/, '') + '. Showing the last update; retrying every 15 seconds.';
     }
     $('error').textContent = msg;
     return false;
@@ -242,7 +290,7 @@ async function load(cutoff = null) {
   $('replay').hidden = true;
   $('intro').hidden = true;
   $('sampleBtn').hidden = false;
-  $('meta').hidden = $('key').hidden = $('tbl').hidden = true;
+  $('meta').hidden = $('tbl').hidden = true;
   following = { crId, cutoff, status: null };
   if (await refresh()) localStorage.setItem('lastRound', raw);
 }
@@ -304,10 +352,10 @@ $('playBtn').onclick = () => {
   if (+$('scrub').value >= +$('scrub').max) $('scrub').value = 0;
   $('playBtn').textContent = 'Pause';
   timer = setInterval(() => {
-    $('scrub').value = +$('scrub').value + 3;
+    $('scrub').value = +$('scrub').value + 1;
     drawReplay();
     if (+$('scrub').value >= +$('scrub').max) stopReplay();
-  }, 120);
+  }, PLAY_MS);
 };
 
 $('sampleBtn').onclick = () => { sampleCutoff = null; showSample(); };

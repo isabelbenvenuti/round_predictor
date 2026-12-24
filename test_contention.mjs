@@ -1,7 +1,7 @@
 // Tests for contention logic. Run: node test_contention.mjs
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { classify, analyzeRound, assertBoulder, describeRound, GUARANTEED, IN_CONTENTION, OUT } from './static/app.js';
+import { classify, analyzeRound, assertSupported, describeRound, GUARANTEED, IN_CONTENTION, OUT } from './static/app.js';
 
 const make = (aid, worst, best) => ({ athlete_id: aid, worst, best });
 
@@ -122,9 +122,19 @@ const tests = {
   },
 
   only_boulder_rounds_are_accepted() {
-    assert.throws(() => assertBoulder({ discipline: 'Lead' }), /lead round/);
-    assert.throws(() => assertBoulder({ discipline: 'Speed' }), /speed round/);
-    assertBoulder({ discipline: 'Boulder' });
+    assert.throws(() => assertSupported({ discipline: 'Lead' }), /lead round/);
+    assert.throws(() => assertSupported({ discipline: 'Speed' }), /speed round/);
+    assertSupported({ discipline: 'Boulder' });
+  },
+
+  only_senior_rounds_are_accepted() {
+    for (const category of ['U19 Men', 'U17 Women', 'U21 Men', 'Male Youth A', 'Female Juniors']) {
+      assert.throws(() => assertSupported({ discipline: 'Boulder', category }), /youth round/, category);
+    }
+    assert.throws(() => assertSupported({ category: 'Men', event: 'Asia Youth Championship' }), /youth round/);
+    for (const category of ['Men', 'Women']) {
+      assertSupported({ discipline: 'Boulder', category, event: 'World Climbing Series Bern 2026' });
+    }
   },
 
   sample_semi_final_matches_official_finalists() {

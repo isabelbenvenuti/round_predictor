@@ -31,8 +31,8 @@ a wrong one ends trust in the tool.
   by number of tries, which the live data doesn't fully show.
 - **Two-group rounds**: big qualifications split athletes into two groups on
   different climbs. Each group is worked out separately, with half the places.
-- **Bouldering only**: lead and speed rounds are scored differently, so they get a
-  clear message instead of a wrong answer.
+- **Senior bouldering only**: lead and speed rounds are scored differently, and
+  youth rounds name minors. Both get a clear message instead of a result.
 
 ## Testing against real results
 

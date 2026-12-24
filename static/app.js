@@ -181,9 +181,14 @@ export function defaultCutoff(roundName) {
 
 // The scoring rules here only describe bouldering. Lead and speed rounds use the
 // same API but would produce confident nonsense, so refuse them.
-export function assertBoulder(data) {
+export function assertSupported(data) {
   if (data.discipline && data.discipline.toLowerCase() !== 'boulder') {
     throw new Error(`This is a ${data.discipline.toLowerCase()} round. Only bouldering rounds are supported.`);
+  }
+  // Youth rounds name minors, so they are left out. "U19 Men" is the current
+  // naming; "Youth A" and "Juniors" are older ones.
+  if (/\bU-?\d{2}\b|youth|junior/i.test(`${data.category} ${data.event}`)) {
+    throw new Error('This is a youth round. Only senior rounds are supported.');
   }
 }
 
@@ -191,7 +196,7 @@ export function assertBoulder(data) {
 // "/category_rounds/10679/results" and return parsed JSON.
 export async function loadRound(fetchJson, crId, cutoffOverride) {
   const data = await fetchJson(`/category_rounds/${crId}/results`);
-  assertBoulder(data);
+  assertSupported(data);
   return describeRound(data, cutoffOverride);
 }
 
