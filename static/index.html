@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Round Predictor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1f27">
+<style>
+  :root {
+    --bg: #101318; --panel: #1a1f27; --text: #e8eaee; --muted: #9aa3b2;
+    --green: #2ecc71; --yellow: #f1c40f; --red: #e74c3c; --blue: #4aa3ff; --border: #2a3140;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0 10px 0 0; white-space: nowrap; }
+  input, button, select { background: #232a35; border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 16px; }
+  input#roundInput { flex: 1; min-width: 0; }
+  input#cutoffInput { width: 60px; }
+  button { cursor: pointer; }
+  button:hover { background: #2d3644; }
+  .meta { padding: 8px 14px; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .meta b { color: var(--text); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; }
+  .legend .dot { margin-right: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .wrap { overflow-x: auto; padding: 0 8px 40px; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; position: sticky; top: 0; background: var(--bg); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.guaranteed td.name-cell { color: var(--green); }
+  tr.in_contention td.name-cell { color: var(--yellow); }
+  tr.out td { color: #7d8593; }
+  tr.out td.name-cell { color: var(--blue); }
+  td.boulder { text-align: center; font-variant-numeric: tabular-nums; }
+  .top-mark { color: var(--green); font-weight: 700; }
+  .zone-mark { color: var(--yellow); font-weight: 600; }
+  .none-mark { color: #5a6373; }
+  tr.group th { position: static; padding-top: 20px; font-size: 14px; text-transform: none; color: var(--text); }
+  .cutline td { border-bottom: 2px dashed var(--yellow); }
+  .active-dot { color: #ffffff; font-size: 10px; vertical-align: middle; }
+  .start-order { color: var(--muted); font-size: 12px; }
+  #error { color: var(--red); padding: 12px 14px; }
+  .rule { flex-basis: 100%; color: var(--text); font-size: 15px; }
+  .key { margin: 2px 14px 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
+  .key div { display: flex; gap: 6px; }
+  .key dt { font-weight: 700; }
+  .key dd { margin: 0; }
+  .key p { flex-basis: 100%; margin: 0; }
+  .follow { margin: 10px 14px 6px; font-size: 14px; color: #c3cad6; }
+  .follow summary { cursor: pointer; padding: 6px 0; color: var(--text); }
+  .follow p { margin: 4px 0 10px; max-width: 62ch; line-height: 1.5; }
+  .follow a { color: var(--blue); }
+  .follow-form { display: flex; gap: 8px; margin-bottom: 10px; max-width: 620px; }
+  .counts { margin-left: auto; }
+  label.opt { color: var(--muted); font-size: 13px; }
+  .intro { padding: 22px 14px 6px; max-width: 760px; }
+  .intro h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; text-wrap: balance; }
+  .intro p { margin: 0; color: #c3cad6; font-size: 15px; line-height: 1.55; }
+  .replay { margin: 14px 14px 4px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14px; }
+  .replay input[type=range] { flex: 1; min-width: 180px; padding: 0; accent-color: var(--blue); }
+  .replay output { font-variant-numeric: tabular-nums; min-width: 92px; }
+  .replay small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) {
+    .intro h2 { font-size: 21px; }
+    th, td { padding: 5px 5px; font-size: 13px; }
+    .meta { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Round Predictor</h1>
+  <button id="sampleBtn" hidden>Back to the replay</button>
+</header>
+<section class="intro" id="intro">
+  <h2>Who is already through, and who is already out?</h2>
+  <p>In a climbing competition, only the top scorers reach the next round. While others are still climbing, this works out who can no longer be caught and who can no longer catch up.</p>
+</section>
+<div class="replay" id="replay" hidden>
+  <button id="playBtn">Play</button>
+  <input type="range" id="scrub" min="0" value="0" aria-label="Moment in the round">
+  <output id="scrubTime"></output>
+  <small>Replay of a real, finished round. Press Play or drag the slider to watch it unfold.</small>
+</div>
+<details class="follow" id="follow">
+  <summary>Follow another competition</summary>
+  <p>Paste the link to a bouldering round from <a href="https://ifsc.results.info" target="_blank" rel="noreferrer">ifsc.results.info</a>, the official results site. If the round is still running, this page updates every 15 seconds.</p>
+  <div class="follow-form">
+    <input id="roundInput" aria-label="Link to a round" placeholder="https://ifsc.results.info/event/1482/cr/10679">
+    <button id="loadBtn">Load</button>
+  </div>
+  <label class="opt">How many advance <input id="cutoffInput" type="number" min="1"></label>
+</details>
+<div class="meta" id="meta" hidden>
+  <span id="title"></span>
+  <span class="rule" id="rule"></span>
+  <span class="legend">
+    <span><span class="dot" style="background:var(--green)"></span>guaranteed to advance</span>
+    <span><span class="dot" style="background:var(--yellow)"></span>still undecided</span>
+    <span><span class="dot" style="background:var(--blue)"></span>can’t advance</span>
+  </span>
+  <span id="live"></span>
+  <span class="counts" id="counts"></span>
+</div>
+<div id="error" hidden></div>
+<dl class="key" id="key" hidden>
+  <div><dt class="top-mark">T2</dt><dd>finished the climb, in 2 tries</dd></div>
+  <div><dt class="zone-mark">z1</dt><dd>only reached the halfway hold, in 1 try</dd></div>
+  <div><dt>0</dt><dd>reached neither</dd></div>
+  <div><dt>·</dt><dd>no result yet</dd></div>
+  <p id="scoringNote"></p>
+</dl>
+<div class="wrap"><table id="tbl" hidden><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+
+<script type="module">
+import { loadRound, describeRound } from './app.js';
+import { replayTimes, snapshotAt } from './replay.js';
+
+const REFRESH_MS = 15000;
+
+const $ = id => document.getElementById(id);
+
+const fetchJson = async path => {
+  const resp = await fetch('/ifsc' + path);
+  if (!resp.ok) throw new Error(`IFSC API error ${resp.status}`);
+  return resp.json();
+};
+
+function fmt(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+
+function boulderCell(a) {
+  if (!a) return '<td class="boulder none-mark">·</td>';
+  if (a.top) return `<td class="boulder"><span class="top-mark">T${a.top_tries}</span></td>`;
+  if (a.zone) return `<td class="boulder"><span class="zone-mark">z${a.zone_tries}</span>${a.status === 'locked' ? '' : '…'}</td>`;
+  if (a.status === 'locked') return '<td class="boulder none-mark">0</td>';
+  return '<td class="boulder none-mark">…</td>';
+}
+
+// What finishing inside the cutoff earns, in plain words.
+function advanceRule(d) {
+  const name = d.round.toLowerCase();
+  const prize = name.includes('qual') ? 'go through to the next round'
+    : name.includes('semi') ? 'go through to the final'
+    : name.includes('final') ? 'win medals' : 'go through';
+  return d.groups.length > 1
+    ? `${d.athletes.length} climbers in ${d.groups.length} groups. The top ${d.places_per_group} in each group ${prize}.`
+    : `${d.athletes.length} climbers. The top ${d.cutoff} ${prize}.`;
+}
+
+function scoringNote(d) {
+  const { top, zone, deduction } = d.scoring;
+  const { routes } = d.groups[0];
+  const cols = routes.length > 1 ? `Columns ${routes[0]} to ${routes[routes.length - 1]} are the ${routes.length} climbs${d.groups.length > 1 ? ', different for each group' : ''}. ` : '';
+  return `${cols}Finishing a climb scores ${top} points and the halfway hold scores ${zone}, minus ${deduction} for each extra try. The dashed line marks the top ${d.places_per_group}.`;
+}
+
+function render(d) {
+  $('error').hidden = true;
+  $('meta').hidden = false;
+  $('tbl').hidden = false;
+  $('key').hidden = false;
+  $('rule').textContent = advanceRule(d);
+  $('scoringNote').textContent = scoringNote(d);
+  if (document.activeElement !== $('cutoffInput')) $('cutoffInput').value = d.cutoff;
+  $('title').innerHTML = `<b>${d.event}</b> — ${d.category} ${d.round}`;
+  const counts = { guaranteed: 0, in_contention: 0, out: 0 };
+  d.athletes.forEach(a => counts[a.status]++);
+  $('counts').textContent = `${counts.guaranteed} guaranteed · ${counts.in_contention} undecided · ${counts.out} can’t advance`;
+
+  $('thead').innerHTML = '<tr><th>#</th><th>Athlete</th><th></th>' +
+    d.groups[0].routes.map(r => `<th class="boulder">${r}</th>`).join('') +
+    '<th class="num">Score</th><th>Done</th></tr>';
+
+  $('tbody').innerHTML = d.groups.map(g => groupRows(g, d.places_per_group)).join('');
+}
+
+function groupRows(group, places) {
+  const heading = group.name
+    ? `<tr class="group"><th colspan="${group.routes.length + 5}">${group.name}</th></tr>` : '';
+  // The line goes under the last athlete inside the cutoff, once enough are ranked.
+  const ranked = group.athletes.filter(a => a.rank != null);
+  const cutIndex = ranked.length > places ? ranked.filter(a => a.rank <= places).length - 1 : -1;
+  return heading + group.athletes.map((a, i) => {
+    const cut = i === cutIndex ? ' cutline' : '';
+    return `<tr class="${a.status}${cut}">
+      <td class="num">${a.rank ?? (a.start_order != null ? `<span class="start-order" title="running order">s${a.start_order}</span>` : '–')}</td>
+      <td class="name-cell">${a.name}${a.active ? ' <span class="active-dot">●</span>' : ''}</td>
+      <td>${a.country ?? ''}</td>
+      ${a.ascents.map(boulderCell).join('')}
+      <td class="num">${fmt(a.worst)}</td>
+      <td>${a.completed}/${a.total_boulders}</td>
+    </tr>`;
+  }).join('');
+}
+
+function parseCrId(raw) {
+  const m = raw.match(/\/cr\/(\d+)/) || raw.match(/(\d+)/);
+  return m ? m[1] : null;
+}
+
+// ── Following a round from the results site ─────────────────────────────────
+let following = null;   // { crId, cutoff, status } while a real round is on screen
+let requestNo = 0;      // answers to superseded requests are dropped
+
+async function refresh() {
+  const mine = ++requestNo;
+  const target = following;
+  try {
+    const d = await loadRound(fetchJson, target.crId, target.cutoff);
+    if (mine !== requestNo) return false;
+    target.status = d.status;
+    render(d);
+    $('live').textContent = d.status === 'finished'
+      ? 'Final result' : `Live, updated ${new Date().toLocaleTimeString()}`;
+    return true;
+  } catch (e) {
+    if (mine !== requestNo) return false;
+    $('error').hidden = false;
+    let msg = 'Error: ' + e.message;
+    if (location.protocol === 'file:') {
+      msg += ' (this page was opened as a file; run python3 server.py and open http://localhost:8823 instead)';
+    } else if (target.status) {
+      msg += '. Showing the last update; retrying every 15 seconds.';
+    }
+    $('error').textContent = msg;
+    return false;
+  }
+}
+
+async function load(cutoff = null) {
+  const raw = $('roundInput').value.trim();
+  const crId = parseCrId(raw);
+  if (!crId) return;
+  stopReplay();
+  $('replay').hidden = true;
+  $('intro').hidden = true;
+  $('sampleBtn').hidden = false;
+  $('meta').hidden = $('key').hidden = $('tbl').hidden = true;
+  following = { crId, cutoff, status: null };
+  if (await refresh()) localStorage.setItem('lastRound', raw);
+}
+
+// Only rounds that loaded and are still running need polling.
+setInterval(() => {
+  if (following?.status && following.status !== 'finished' && !document.hidden) refresh();
+}, REFRESH_MS);
+
+// ── Sample replay ───────────────────────────────────────────────────────────
+let sample = null;      // { data, times }
+let sampleCutoff = null;
+let timer = null;
+
+function drawReplay() {
+  const t = sample.times[$('scrub').value];
+  render(describeRound(snapshotAt(sample.data, t), sampleCutoff));
+  $('scrubTime').textContent = t.slice(11, 19) + ' UTC';
+  $('live').textContent = '';
+}
+
+function stopReplay() {
+  clearInterval(timer);
+  timer = null;
+  $('playBtn').textContent = 'Play';
+}
+
+async function showSample() {
+  following = null;
+  const mine = ++requestNo;
+  if (!sample) {
+    try {
+      const resp = await fetch('sample-round.json');
+      if (!resp.ok) throw new Error(resp.status);
+      const data = await resp.json();
+      sample = { data, times: replayTimes(data) };
+    } catch (e) {
+      if (mine !== requestNo) return;
+      $('error').hidden = false;
+      $('error').textContent = 'The sample round could not be loaded.';
+      return;
+    }
+    if (mine !== requestNo) return;
+    $('scrub').max = sample.times.length - 1;
+    // Open near the end, where some athletes are through, some out, some undecided.
+    $('scrub').value = Math.round(sample.times.length * 0.87);
+  }
+  localStorage.removeItem('lastRound');
+  $('roundInput').value = '';
+  $('replay').hidden = false;
+  $('intro').hidden = false;
+  $('sampleBtn').hidden = true;
+  drawReplay();
+}
+
+$('scrub').addEventListener('input', () => { stopReplay(); drawReplay(); });
+$('playBtn').onclick = () => {
+  if (timer) return stopReplay();
+  if (+$('scrub').value >= +$('scrub').max) $('scrub').value = 0;
+  $('playBtn').textContent = 'Pause';
+  timer = setInterval(() => {
+    $('scrub').value = +$('scrub').value + 3;
+    drawReplay();
+    if (+$('scrub').value >= +$('scrub').max) stopReplay();
+  }, 120);
+};
+
+$('sampleBtn').onclick = () => { sampleCutoff = null; showSample(); };
+$('loadBtn').onclick = () => load();
+$('roundInput').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+$('cutoffInput').addEventListener('change', () => {
+  const cutoff = $('cutoffInput').value || null;
+  if (following) { following.cutoff = cutoff; refresh(); }
+  else if (sample) { sampleCutoff = cutoff; drawReplay(); }
+});
+
+const last = localStorage.getItem('lastRound');
+if (last) { $('follow').open = true; $('roundInput').value = last; load(); } else showSample();
+</script>
+</body>
+</html>

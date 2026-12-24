@@ -1,0 +1,9 @@
+{
+  "name": "round-predictor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test_contention.mjs && node replay_check.mjs static/sample-round.json 8",
+    "deploy": "wrangler deploy"
+  }
+}
