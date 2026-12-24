@@ -1,6 +1,6 @@
 # Round Predictor
 
-**Who's through, and who's out?** In a climbing competition,
+**World Climbing Series: who's through, and who's out?** In a climbing competition,
 only the top scorers reach the next round. The live results show scores so far,
 but not what they mean. Round Predictor works out which athletes can no longer be
 caught, which can no longer catch up, and which are still undecided.
